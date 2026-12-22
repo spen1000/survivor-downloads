@@ -1,0 +1,83 @@
+{
+  "name": "survivor-desktop",
+  "productName": "Survivor",
+  "version": "1.0.0",
+  "description": "Standalone auto-updating Survivor desktop application connecting directly to live Survivor multiplayer servers.",
+  "author": "SebSurvivor <support@survivor-the-game.online>",
+  "homepage": "https://survivor-the-game.online",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis",
+    "build:mac": "electron-builder --mac dmg",
+    "build:linux": "electron-builder --linux deb AppImage"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "online.survivorthegame.app",
+    "productName": "Survivor",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Survivor.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Survivor"
+    },
+    "mac": {
+      "category": "public.app-category.games",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["universal"]
+        }
+      ],
+      "artifactName": "Survivor.dmg"
+    },
+    "linux": {
+      "category": "Game",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        },
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        }
+      ],
+      "executableName": "survivor-app"
+    },
+    "deb": {
+      "artifactName": "Survivor.deb"
+    },
+    "appImage": {
+      "artifactName": "Survivor.AppImage"
+    }
+  }
+}

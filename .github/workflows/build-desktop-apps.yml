@@ -1,0 +1,86 @@
+name: Build Desktop Apps (.exe, .dmg, .deb, .AppImage)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - main
+    paths:
+      - "desktop-app/**"
+      - ".github/workflows/build-desktop-apps.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: build:win
+          - os: macos-latest
+            script: build:mac
+          - os: ubuntu-latest
+            script: build:linux
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install desktop app dependencies
+        working-directory: desktop-app
+        run: npm install
+
+      - name: Build native installer
+        working-directory: desktop-app
+        run: npm run ${{ matrix.script }}
+
+      - name: Upload built installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: survivor-desktop-${{ matrix.os }}
+          path: |
+            desktop-app/dist/Survivor.exe
+            desktop-app/dist/Survivor.dmg
+            desktop-app/dist/Survivor.deb
+            desktop-app/dist/Survivor.AppImage
+          if-no-files-found: ignore
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built installers
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish installers to GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="desktop-latest"
+          REPO="${{ github.repository }}"
+          ls -la artifacts/
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" artifacts/* \
+              --repo "$REPO" \
+              --target main \
+              --title "Survivor Desktop App (Windows, macOS, Linux)" \
+              --notes "Auto-updating standalone Survivor desktop app connecting directly to live multiplayer servers (Survivor.exe, Survivor.dmg, Survivor.deb, Survivor.AppImage)." \
+              --latest
+          fi
